@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4f46e5">
+<title>Daily Habit Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{--bg:#f1f4f9;--panel:#fff;--ink:#14213d;--mut:#66728c;--line:#e2e7f0;--soft:#f6f8fc;--pri:#4f46e5;--ok:#16a34a;--warn:#c2700a}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1424;--panel:#171f35;--ink:#e8edf8;--mut:#93a0bd;--line:#273250;--soft:#1c2540;--pri:#8b86ff;--ok:#4ade80;--warn:#fbbf24}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Sora,"Segoe UI",system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.wrap{max-width:1180px;margin:0 auto;padding:18px}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+h1{font-size:22px;margin:0;letter-spacing:-.02em}h2{font-size:15px;margin:0 0 12px}
+.sub{color:var(--mut)}.right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--pri);border-radius:12px;padding:12px 14px}
+.kpi small{color:var(--mut);display:block}.kpi b{font-size:24px;letter-spacing:-.02em}
+.grid{display:grid;grid-template-columns:1fr 1.5fr;gap:12px}
+.row{display:grid;grid-template-columns:1fr auto;gap:8px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.bar{height:8px;background:var(--soft);border-radius:8px;overflow:hidden;margin-top:6px;grid-column:1/-1}.bar i{display:block;height:100%;background:var(--c);border-radius:8px}
+.step{display:flex;gap:6px;align-items:center}
+button,input,select{font:inherit;color:var(--ink)}
+button{cursor:pointer;border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:7px 12px}
+button:hover{border-color:var(--mut)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+.pri{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
+input,select{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+td input{width:70px;padding:4px 6px}.step input{width:72px;text-align:center;padding:6px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.tabs select{width:auto;margin-left:auto}
+svg{width:100%;height:auto;display:block}svg text{fill:var(--mut);font:10px Sora,sans-serif}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--mut);font-size:12px}
+tr.today td{background:var(--soft)}
+.tag{padding:2px 9px;border-radius:20px;font-size:12px;font-weight:600;border:1px solid currentColor}
+.Complete{color:var(--ok)}.Partial{color:var(--warn)}.None{color:var(--mut)}
+.tasks{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.tcard{border:1px solid var(--line);border-top:4px solid var(--c);border-radius:12px;padding:12px;background:var(--soft)}
+.tcard b{font-size:20px}.tcard .link{background:none;border:0;color:var(--mut);padding:0;font-size:12px;text-decoration:underline}
+.auth{max-width:380px;margin:12vh auto}.auth form{display:grid;gap:10px}
+.msg{color:var(--warn);min-height:20px;font-size:13px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(420px,92vw);padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.45)}dialog form{display:grid;gap:10px}
+label{display:grid;gap:4px;font-size:12px;color:var(--mut)}
+.empty{text-align:center;padding:40px 16px}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="setup" class="panel" hidden><h2>Setup needed</h2><p>Open <code>index.html</code> and paste your Supabase URL and anon key at the top of the script. See README.md.</p></section>
+
+<section id="authv" class="auth panel" hidden>
+  <h1>Daily Habit Dashboard</h1><p class="sub">Sign in to track your habits on any device.</p>
+  <form id="af">
+    <input id="em" type="email" placeholder="Email" autocomplete="email" required>
+    <input id="pw" type="password" placeholder="Password (min 6 characters)" autocomplete="current-password" minlength="6">
+    <button class="pri" type="submit">Sign in</button>
+    <button type="button" id="signup">Create account</button>
+    <button type="button" id="magic">Email me a sign-in link</button>
+    <div class="msg" id="amsg" role="status"></div>
+  </form>
+</section>
+
+<main id="app" hidden>
+<header>
+  <div><h1>Daily Habit Dashboard</h1><div class="sub"><b id="dow"></b> · <span id="dfull"></span></div></div>
+  <div class="right"><span class="sub" id="who"></span><button class="pri" id="addbtn">Add task</button><button id="out">Sign out</button></div>
+</header>
+
+<section id="empty" class="panel empty" hidden>
+  <h2>Nothing tracked yet</h2><p class="sub">Add your first task, or start with a ready-made set. Tracking begins today.</p>
+  <button class="pri" id="starter">Add Run 5 km, 2 juices, 3 L water</button> <button id="addbtn2">Add my own task</button>
+</section>
+
+<div id="dash" hidden>
+  <section class="kpis" id="kpis"></section>
+  <section class="grid">
+    <div class="panel"><h2>Today’s check-in</h2><div id="today"></div></div>
+    <div class="panel"><h2>Progress</h2>
+      <div class="tabs" id="tabs"></div><div id="chart"></div></div>
+  </section>
+  <section class="panel"><h2>Your tasks · total progress</h2><div class="tasks" id="tasks"></div></section>
+  <section class="panel"><h2>Daily log</h2><div class="scroll"><table><thead id="th"></thead><tbody id="rows"></tbody></table></div>
+  <p class="sub">Tap any value to edit a past day. Changes sync to all your devices.</p></section>
+</div>
+</main>
+</div>
+
+<dialog id="dlg"><form id="tf" method="dialog">
+  <h2>Add a task</h2>
+  <label>Task name<input id="tn" required maxlength="40" placeholder="e.g. Read, Walk, Protein"></label>
+  <label>Unit (optional)<input id="tu" maxlength="12" placeholder="km, L, pages, glasses"></label>
+  <label>Daily target<input id="tt" type="number" min="0.1" step="any" value="1" required></label>
+  <label>Step for + / − buttons<input id="ts" type="number" min="0.1" step="any" value="1" required></label>
+  <button class="pri" type="submit">Save task</button><button type="button" id="cx">Cancel</button>
+</form></dialog>
+
+<script>
+// ===== PASTE YOUR SUPABASE DETAILS HERE =====
+const SB_URL='https://jxpakkcliuxxbdikmdun.supabase.co/rest/v1/', SB_KEY='sb_publishable_HqLYsEBgwX45_hpQoOM6NQ_3r_Pc5DU';
+// ============================================
+const $=id=>document.getElementById(id);
+const ok=!SB_URL.startsWith('YOUR_');
+const sb=ok?supabase.createClient(SB_URL,SB_KEY):null;
+const COLORS=['#4f46e5','#ee8200','#0c9fc2','#16a34a','#d6336c','#7c3aed','#0891b2','#b45309'];
+let user=null,tasks=[],logs={},sel='all',span=30;
+const p2=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const today=()=>iso(new Date());
+const parse=s=>new Date(s+'T12:00:00');
+const shift=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
+const days=(a,b)=>{const r=[];for(let d=a;d<=b;d=shift(d,1))r.push(d);return r};
+const rd=n=>Math.round(n*10)/10;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const col=t=>COLORS[tasks.indexOf(t)%COLORS.length];
+const val=(t,d)=>logs[t.id+'|'+d]||0;
+const met=(t,d)=>val(t,d)>=+t.target;
+const act=d=>tasks.filter(t=>t.start_date<=d);
+function stat(d){const a=act(d);return a.length?{done:a.filter(t=>met(t,d)).length,total:a.length}:null}
+
+async function loadAll(){
+  const r=await sb.from('tasks').select('*').eq('archived',false).order('created_at');
+  tasks=r.data||[];logs={};
+  for(let f=0;;f+=1000){const{data}=await sb.from('logs').select('task_id,log_date,value').range(f,f+999);
+    if(!data)break;data.forEach(x=>logs[x.task_id+'|'+x.log_date]=+x.value);if(data.length<1000)break}
+  render();
+}
+async function setVal(id,d,v){
+  v=Math.max(0,rd(+v||0));logs[id+'|'+d]=v;render();
+  const{error}=await sb.from('logs').upsert({task_id:id,log_date:d,value:v},{onConflict:'task_id,log_date'});
+  if(error)alert('Could not save: '+error.message);
+}
+async function addTasks(list){
+  const rows=list.map(t=>({...t,start_date:today()}));
+  const{error}=await sb.from('tasks').insert(rows);
+  if(error)alert('Could not add task: '+error.message);else loadAll();
+}
+async function removeTask(id){
+  if(!confirm('Remove this task from your dashboard? Its history will no longer count in totals.'))return;
+  await sb.from('tasks').update({archived:true}).eq('id',id);loadAll();
+}
+
+function render(){
+  const T=today();
+  $('who').textContent=user.email;
+  $('dow').textContent=parse(T).toLocaleDateString(undefined,{weekday:'long'});
+  $('dfull').textContent=parse(T).toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'});
+  $('empty').hidden=tasks.length>0;$('dash').hidden=!tasks.length;
+  if(!tasks.length)return;
+  const first=tasks.map(t=>t.start_date).sort()[0],all=days(first,T);
+  let D=0,N=0;all.forEach(d=>{const s=stat(d);if(s){D+=s.done;N+=s.total}});
+  const full=d=>{const s=stat(d);return s&&s.done===s.total};
+  let i=all.length-1,streak=0;if(!full(T))i--;for(;i>=0&&full(all[i]);i--)streak++;
+  const ts=stat(T);
+  $('kpis').innerHTML=[['Overall completion',(N?Math.round(D/N*100):0)+'%'],['Current streak',streak+(streak===1?' day':' days')],['Done today',ts.done+' of '+ts.total],['Days tracked',all.length]]
+    .map(k=>`<div class="kpi"><small>${k[0]}</small><b>${k[1]}</b></div>`).join('');
+  $('today').innerHTML=tasks.map(t=>{const v=val(t,T),p=Math.min(100,v/t.target*100),u=esc(t.unit);
+    return `<div class="row" style="--c:${col(t)}"><div><b>${esc(t.name)}</b><div class="sub">Target ${rd(t.target)} ${u}</div></div>
+    <div class="step"><button aria-label="Decrease ${esc(t.name)}" onclick="setVal('${t.id}','${T}',${v-t.step})">−</button>
+    <input type="number" min="0" step="any" value="${v}" aria-label="${esc(t.name)} today" onchange="setVal('${t.id}','${T}',this.value)">
+    <button aria-label="Increase ${esc(t.name)}" onclick="setVal('${t.id}','${T}',${+v+ +t.step})">+</button></div><div class="bar"><i style="width:${p}%"></i></div></div>`}).join('');
+  if(sel!=='all'&&!tasks.find(t=>t.id===sel))sel='all';
+  $('tabs').innerHTML=[['all','All tasks'],...tasks.map(t=>[t.id,t.name])].map(x=>`<button aria-pressed="${x[0]===sel}" onclick="sel='${x[0]}';render()">${esc(x[1])}</button>`).join('')
+    +`<select id="sp" aria-label="Range" onchange="span=+this.value;render()">${[7,30,90].map(n=>`<option value="${n}" ${n===span?'selected':''}>Last ${n} days</option>`).join('')}</select>`;
+  const from=days(shift(T,-(span-1)),T).filter(d=>d>=first),tk=tasks.find(t=>t.id===sel);
+  const W=720,H=190,L=30,B=22,bw=(W-L-6)/from.length;
+  const goal=tk?+tk.target:100,mx=Math.max(goal*1.25,...from.map(d=>tk?val(tk,d):(stat(d)?stat(d).done/stat(d).total*100:0)));
+  const y=v=>H-B-v/mx*(H-B-10);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Progress chart"><line x1="${L}" x2="${W}" y1="${y(goal)}" y2="${y(goal)}" stroke="var(--mut)" stroke-dasharray="4 4"/><text x="0" y="${y(goal)+3}">${rd(goal)}${tk?'':'%'}</text>`;
+  from.forEach((d,j)=>{const v=tk?val(tk,d):(stat(d)?stat(d).done/stat(d).total*100:0),x=L+j*bw;
+    s+=`<rect x="${x+1.5}" y="${y(v)}" width="${Math.max(bw-3,1)}" height="${H-B-y(v)}" rx="3" fill="${tk?col(tk):'var(--pri)'}" opacity="${v>=goal?1:.45}"><title>${d}: ${rd(v)}</title></rect>`;
+    if(j%Math.ceil(from.length/6)===0)s+=`<text x="${x}" y="${H-6}">${+d.slice(8)}/${+d.slice(5,7)}</text>`});
+  $('chart').innerHTML=s+'</svg>';
+  $('tasks').innerHTML=tasks.map(t=>{const ds=days(t.start_date,T);let tot=0,hit=0;ds.forEach(d=>{tot+=val(t,d);if(met(t,d))hit++});
+    return `<div class="tcard" style="--c:${col(t)}"><div class="sub">${esc(t.name)}</div><b>${rd(tot)} ${esc(t.unit)}</b>
+    <div class="sub">Goal hit ${hit} of ${ds.length} days (${Math.round(hit/ds.length*100)}%)</div><button class="link" onclick="removeTask('${t.id}')">Remove task</button></div>`}).join('');
+  $('th').innerHTML=`<tr><th>Date</th><th>Day</th>${tasks.map(t=>`<th>${esc(t.name)}${t.unit?' ('+esc(t.unit)+')':''}</th>`).join('')}<th>Status</th></tr>`;
+  $('rows').innerHTML=[...all].reverse().slice(0,120).map(d=>{const st=stat(d),c=st.done===st.total?['Complete','Complete']:st.done?['Partial','Partial']:['None','Not done'],dt=parse(d);
+    return `<tr class="${d===T?'today':''}"><td>${dt.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}</td><td>${dt.toLocaleDateString(undefined,{weekday:'long'})}${d===T?' (today)':''}</td>
+    ${tasks.map(t=>t.start_date<=d?`<td><input type="number" min="0" step="any" value="${val(t,d)}" aria-label="${esc(t.name)} ${d}" onchange="setVal('${t.id}','${d}',this.value)"></td>`:'<td class="sub">–</td>').join('')}
+    <td><span class="tag ${c[0]}">${c[1]}</span></td></tr>`}).join('');
+}
+
+// ----- auth & wiring -----
+function show(v){$('authv').hidden=v!=='auth';$('app').hidden=v!=='app'}
+async function session(s){user=s&&s.user;if(user){show('app');loadAll()}else show('auth')}
+const msg=t=>$('amsg').textContent=t;
+if(!ok){$('setup').hidden=false}else{
+  sb.auth.getSession().then(r=>session(r.data.session));
+  sb.auth.onAuthStateChange((e,s)=>{if(e==='SIGNED_IN'||e==='SIGNED_OUT')session(s)});
+  $('af').onsubmit=async e=>{e.preventDefault();msg('');const r=await sb.auth.signInWithPassword({email:$('em').value,password:$('pw').value});if(r.error)msg(r.error.message)};
+  $('signup').onclick=async()=>{msg('');if($('pw').value.length<6)return msg('Use a password of at least 6 characters.');
+    const r=await sb.auth.signUp({email:$('em').value,password:$('pw').value,options:{emailRedirectTo:location.origin}});
+    msg(r.error?r.error.message:(r.data.session?'':'Check your email to confirm your account, then sign in.'))};
+  $('magic').onclick=async()=>{msg('');if(!$('em').value)return msg('Enter your email first.');
+    const r=await sb.auth.signInWithOtp({email:$('em').value,options:{emailRedirectTo:location.origin}});
+    msg(r.error?r.error.message:'Sign-in link sent. Check your email.')};
+  $('out').onclick=()=>sb.auth.signOut();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user)loadAll()});
+}
+const openD=()=>{$('tf').reset();$('dlg').showModal()};
+$('addbtn').onclick=openD;$('addbtn2').onclick=openD;$('cx').onclick=()=>$('dlg').close();
+$('tf').onsubmit=e=>{addTasks([{name:$('tn').value.trim(),unit:$('tu').value.trim(),target:+$('tt').value,step:+$('ts').value}])};
+$('starter').onclick=()=>addTasks([{name:'Run',unit:'km',target:5,step:0.5},{name:'Juice',unit:'glasses',target:2,step:1},{name:'Water',unit:'L',target:3,step:0.5}]);
+</script>
+</body>
+</html>
